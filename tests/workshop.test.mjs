@@ -18,3 +18,7 @@ test('malformed design data cannot enter the renderer',()=>{
  const s=createPark();for(const designs of [[],{'0':defaults()},{318:{height:[],reach:[]}},null]){
  s.designs=designs;assert.throws(()=>deserialize(serialize(s)),/coaster design/);}
 });
+test('older parks without custom layouts still load',()=>{
+ const legacy=createPark();delete legacy.designs;delete legacy.ledger;delete legacy.operations;
+ assert.deepEqual(deserialize(serialize(legacy)),legacy);
+});
