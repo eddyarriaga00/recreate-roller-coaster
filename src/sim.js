@@ -47,7 +47,7 @@ export function build(s,x,y,tool) {
   const cost=TOOLS[tool].cost;
   if(s.cash<cost) return {error:'Not enough cash for this build.'};
   const design=s.designs?.[y*SIZE+x];if(design)delete s.designs[y*SIZE+x];
-  s.tiles[y*SIZE+x]=after; s.cash-=cost; s.spent+=cost;
+  s.tiles[y*SIZE+x]=after;Object.defineProperty(s,"terrainRevision",{value:(s.terrainRevision||0)+1,configurable:true}); s.cash-=cost; s.spent+=cost;
   return {action:{x,y,before,after,cost,...(design?{design}:{})}};
 }
 export function restoreStroke(s,stroke,redo=false) {
@@ -61,6 +61,7 @@ export function restoreStroke(s,stroke,redo=false) {
   }
   for(const [k,v] of expected) {const [x,y]=k.split(',').map(Number);s.tiles[y*SIZE+x]=v;}
   for(const a of (redo?stroke:[...stroke].reverse())){const id=a.y*SIZE+a.x;if(s.designs)delete s.designs[id];if(!redo&&a.design)(s.designs??={})[id]=a.design;}
+  Object.defineProperty(s,"terrainRevision",{value:(s.terrainRevision||0)+1,configurable:true});
   s.cash+=redo?-total:total; s.spent+=redo?total:-total;
   return true;
 }
