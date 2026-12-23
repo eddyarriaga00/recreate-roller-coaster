@@ -1,6 +1,7 @@
 import {validTrack} from './track.js';
 export const SIZE = 24;
-export const fares={carousel:5,wheel:9,coaster:12};
+import {fares,chooseRide,admit,validOperations} from './operations.js';
+export {fares};
 export const TOOLS = {
   path: { name: 'Footpath', cost: 12, icon: '╱', hint: 'Connect your park. Guests follow paths.' },
   carousel: { name: 'Carousel', cost: 650, icon: '✦', hint: 'A little wonder. $5 per visit. Place next to a path.' },
@@ -46,9 +47,9 @@ export function build(s,x,y,tool) {
   if(tool!=='demolish' && !['grass','tree'].includes(before)) return {error:'Remove the existing object first.'};
   const cost=TOOLS[tool].cost;
   if(s.cash<cost) return {error:'Not enough cash for this build.'};
-  const design=s.designs?.[y*SIZE+x];if(design)delete s.designs[y*SIZE+x];
+  const ops=s.operations?.[y*SIZE+x];if(ops)delete s.operations[y*SIZE+x];const design=s.designs?.[y*SIZE+x];if(design)delete s.designs[y*SIZE+x];
   s.tiles[y*SIZE+x]=after;Object.defineProperty(s,"terrainRevision",{value:(s.terrainRevision||0)+1,configurable:true}); s.cash-=cost; s.spent+=cost;
-  return {action:{x,y,before,after,cost,...(design?{design}:{})}};
+  return {action:{x,y,before,after,cost,...(design?{design}:{}),...(ops?{ops}:{})}};
 }
 export function restoreStroke(s,stroke,redo=false) {
   const total=stroke.reduce((sum,a)=>sum+a.cost,0);
@@ -60,7 +61,7 @@ export function restoreStroke(s,stroke,redo=false) {
     expected.set(k,redo?a.after:a.before);
   }
   for(const [k,v] of expected) {const [x,y]=k.split(',').map(Number);s.tiles[y*SIZE+x]=v;}
-  for(const a of (redo?stroke:[...stroke].reverse())){const id=a.y*SIZE+a.x;if(s.designs)delete s.designs[id];if(!redo&&a.design)(s.designs??={})[id]=a.design;}
+  for(const a of (redo?stroke:[...stroke].reverse())){const id=a.y*SIZE+a.x;if(s.operations)delete s.operations[id];if(!redo&&a.ops)(s.operations??={})[id]=a.ops;if(s.designs)delete s.designs[id];if(!redo&&a.design)(s.designs??={})[id]=a.design;}
   Object.defineProperty(s,"terrainRevision",{value:(s.terrainRevision||0)+1,configurable:true});
   s.cash+=redo?-total:total; s.spent+=redo?total:-total;
   return true;
@@ -76,8 +77,8 @@ export function step(s) {
   s.tick++;
   if(s.open&&s.tick%90===0&&s.guests.length<160) {
     const available=rides(s).filter(r=>r.connected);
-    if(available.length) {
-      const r=available[Math.floor(random(s)*available.length)];
+    const r=available.length&&chooseRide(s,available,random(s));
+    if(r) {
       s.guests.push({id:s.nextId++,x:0,y:12,path:route(s,[0,12],r.entry),index:0,progress:0,target:[r.x,r.y],wait:0,leaving:false,color:Math.floor(random(s)*5)});
       income(s,8);
     }
@@ -93,7 +94,7 @@ export function step(s) {
       if(g.progress>=1) {g.index++;g.x=next[0];g.y=next[1];g.progress=0;}
     } else if(!g.leaving) {
       const type=tile(s,...g.target);
-      if(Object.hasOwn(fares,type)) {income(s,fares[type]);s.visits++;g.wait=150;}
+      if(Object.hasOwn(fares,type)) {income(s,admit(s,...g.target));s.visits++;g.wait=150;}
       else {g.leaving=true;g.path=route(s,[Math.round(g.x),Math.round(g.y)],[0,12]);g.index=0;}
     }
   }
@@ -108,6 +109,7 @@ export function serialize(s) {return JSON.stringify(s);}
 export function deserialize(raw) {
   const s=JSON.parse(raw);
   if(s?.save_version!==1||typeof s.name!=='string'||s.name.length>40||!Array.isArray(s.tiles)||s.tiles.length!==SIZE*SIZE||s.tiles.some(t=>!['grass','path','tree','water','wheel','carousel','coaster'].includes(t))||s.tiles[12*SIZE]!=='path'||typeof s.open!=='boolean') throw Error('This is not a supported park save.');
+  if(!validOperations(s))throw Error('Invalid ride ledger.');
   if(s.designs!==undefined&&(!s.designs||typeof s.designs!=='object'||Array.isArray(s.designs)||Object.entries(s.designs).some(([id,d])=>!/^([0-9]|[1-9][0-9]+)$/.test(id)||s.tiles[id]!=='coaster'||!validTrack(d))))throw Error('Invalid coaster design.');
   for(const k of ['cash','tick','seed','nextId','earned','spent','dailyIncome','dailyExpense','visits']) if(!Number.isSafeInteger(s[k])||Math.abs(s[k])>1e12||(k!=='cash'&&s[k]<0)) throw Error('Invalid park values.');
   if(!s.report||!Number.isSafeInteger(s.report.income)||!Number.isSafeInteger(s.report.expense)||!Array.isArray(s.guests)||s.guests.length>160) throw Error('Invalid park data.');
