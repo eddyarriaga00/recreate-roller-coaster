@@ -1,3 +1,5 @@
+import {defaults,trackPoint} from './track.js';
+const stockTrack=defaults();
 // Draw in local illustration units; cached sprites remain sharp on Retina screens.
 const tau=Math.PI*2;
 function ink(c,x,y,r,h,color){c.fillStyle=color;c.beginPath();c.ellipse(x,y,r,h,0,0,tau);c.fill();}
@@ -29,12 +31,12 @@ export function meadow(r,x,y,type){
  if(k===3||k===6)for(let i=0;i<9;i++){let xx=rand()*13-6,yy=rand()*6-3;line(c,xx,yy,xx,yy-2,'#6d8a4e',.7);ink(c,xx,yy-2.4,.9,.7,i%3?'#fff4cd':'#e6ae4b');}
  });r.ctx.drawImage(img,p.x-w*s/2,p.y-15*s,w*s,h*s);
 }
-const rail=a=>({x:52*Math.cos(a),y:11*Math.sin(a)-23-9*Math.sin(2*a)-5*Math.cos(3*a)});
-export function timber(r,x,y,t){
+export function timber(r,x,y,t,design=stockTrack){
+ const rail=a=>trackPoint(design,a);
  const p=r.project(x,y),s=r.scale(),c=r.ctx;c.save();c.translate(p.x,p.y);c.scale(s,s);
  ink(c,5,3,54,13,'#526a4638');
- for(let i=0;i<44;i++){let a=i*tau/44,b=(i+1)*tau/44,A=rail(a),B=rail(b),base=11*Math.sin(a)+1;
- line(c,A.x,base,A.x,A.y,'#925d40',1.8);line(c,A.x,A.y+2,B.x,11*Math.sin(b)+1,'#b18054',1);line(c,A.x,A.y+3,B.x,B.y+3,'#664b38',2);}
+ for(let i=0;i<44;i++){let a=i*tau/44,b=(i+1)*tau/44,A=rail(a),B=rail(b),base=A.base+1;
+ line(c,A.x,base,A.x,A.y,'#925d40',1.8);line(c,A.x,A.y+2,B.x,B.base+1,'#b18054',1);line(c,A.x,A.y+3,B.x,B.y+3,'#664b38',2);}
  for(let i=0;i<92;i++){let A=rail(i*tau/92),B=rail((i+1)*tau/92);line(c,A.x,A.y,B.x,B.y,'#c45237',2.5);line(c,A.x,A.y-1.4,B.x,B.y-1.4,'#ffd69a',1);}
  for(let i=3;i>=0;i--){let A=rail(t*.82-i*.14),B=rail(t*.82-i*.14+.02);c.save();c.translate(A.x,A.y-3);c.rotate(Math.atan2(B.y-A.y,B.x-A.x));c.fillStyle=i?'#25727b':'#dc623d';c.fillRect(-3.5,-3,7,4);ink(c,0,-4,1.6,1.8,'#f1c9a1');c.restore();}
  c.restore();

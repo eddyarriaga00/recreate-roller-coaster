@@ -1,3 +1,4 @@
+import {validTrack} from './track.js';
 export const SIZE = 24;
 export const fares={carousel:5,wheel:9,coaster:12};
 export const TOOLS = {
@@ -45,8 +46,9 @@ export function build(s,x,y,tool) {
   if(tool!=='demolish' && !['grass','tree'].includes(before)) return {error:'Remove the existing object first.'};
   const cost=TOOLS[tool].cost;
   if(s.cash<cost) return {error:'Not enough cash for this build.'};
+  const design=s.designs?.[y*SIZE+x];if(design)delete s.designs[y*SIZE+x];
   s.tiles[y*SIZE+x]=after; s.cash-=cost; s.spent+=cost;
-  return {action:{x,y,before,after,cost}};
+  return {action:{x,y,before,after,cost,...(design?{design}:{})}};
 }
 export function restoreStroke(s,stroke,redo=false) {
   const total=stroke.reduce((sum,a)=>sum+a.cost,0);
@@ -58,6 +60,7 @@ export function restoreStroke(s,stroke,redo=false) {
     expected.set(k,redo?a.after:a.before);
   }
   for(const [k,v] of expected) {const [x,y]=k.split(',').map(Number);s.tiles[y*SIZE+x]=v;}
+  for(const a of (redo?stroke:[...stroke].reverse())){const id=a.y*SIZE+a.x;if(s.designs)delete s.designs[id];if(!redo&&a.design)(s.designs??={})[id]=a.design;}
   s.cash+=redo?-total:total; s.spent+=redo?total:-total;
   return true;
 }
@@ -104,6 +107,7 @@ export function serialize(s) {return JSON.stringify(s);}
 export function deserialize(raw) {
   const s=JSON.parse(raw);
   if(s?.save_version!==1||typeof s.name!=='string'||s.name.length>40||!Array.isArray(s.tiles)||s.tiles.length!==SIZE*SIZE||s.tiles.some(t=>!['grass','path','tree','water','wheel','carousel','coaster'].includes(t))||s.tiles[12*SIZE]!=='path'||typeof s.open!=='boolean') throw Error('This is not a supported park save.');
+  if(s.designs!==undefined&&(!s.designs||typeof s.designs!=='object'||Array.isArray(s.designs)||Object.entries(s.designs).some(([id,d])=>!/^([0-9]|[1-9][0-9]+)$/.test(id)||s.tiles[id]!=='coaster'||!validTrack(d))))throw Error('Invalid coaster design.');
   for(const k of ['cash','tick','seed','nextId','earned','spent','dailyIncome','dailyExpense','visits']) if(!Number.isSafeInteger(s[k])||Math.abs(s[k])>1e12||(k!=='cash'&&s[k]<0)) throw Error('Invalid park values.');
   if(!s.report||!Number.isSafeInteger(s.report.income)||!Number.isSafeInteger(s.report.expense)||!Array.isArray(s.guests)||s.guests.length>160) throw Error('Invalid park data.');
   for(const g of s.guests) {
