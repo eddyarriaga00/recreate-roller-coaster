@@ -5,3 +5,4 @@
 #stations{display:flex;gap:4px;margin:10px 0}#stations button{flex:1;padding:8px 0;color:#385648;background:#e4e7d6}#stations [aria-pressed=true]{background:#285b4b;color:white}
 #panel input[type=range]{width:100%;padding:0;accent-color:#32694d}#panel output{font-weight:normal;color:#516755}
 #cab{display:block;width:100%;height:clamp(150px,35vh,350px);border-radius:8px;margin-bottom:14px}
+#ledger h3{font:normal 1.4rem Georgia,serif;margin:18px 0 8px}.ledger-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.ledger-table td,.ledger-table th{text-align:right;padding:6px 5px;position:relative}.ledger-table th{font-size:.68rem;text-transform:uppercase;color:#526958}.ledger-table td{font-size:.82rem}.ledger-table td:first-child,.ledger-table th:first-child{text-align:left}.ledger-table i{display:block;height:2px;margin-left:auto}.sales{background:#6b9b75}.upkeep{background:#c68d57}.profit{color:#32634e}.loss{color:#a24733}

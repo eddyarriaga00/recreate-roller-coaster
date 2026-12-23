@@ -1,3 +1,4 @@
+import {closeDay,validLedger} from './ledger.js';
 import {validTrack} from './track.js';
 export const SIZE = 24;
 import {fares,chooseRide,admit,validOperations} from './operations.js';
@@ -102,13 +103,14 @@ export function step(s) {
   if(s.tick%1800===0) {
     const cost=rides(s).length*24+20;
     s.cash-=cost;s.dailyExpense+=cost;
-    s.report={income:s.dailyIncome,expense:s.dailyExpense};s.dailyIncome=0;s.dailyExpense=0;
+    closeDay(s);
   }
 }
 export function serialize(s) {return JSON.stringify(s);}
 export function deserialize(raw) {
   const s=JSON.parse(raw);
   if(s?.save_version!==1||typeof s.name!=='string'||s.name.length>40||!Array.isArray(s.tiles)||s.tiles.length!==SIZE*SIZE||s.tiles.some(t=>!['grass','path','tree','water','wheel','carousel','coaster'].includes(t))||s.tiles[12*SIZE]!=='path'||typeof s.open!=='boolean') throw Error('This is not a supported park save.');
+  if(!validLedger(s))throw Error('Invalid daily ledger.');
   if(!validOperations(s))throw Error('Invalid ride ledger.');
   if(s.designs!==undefined&&(!s.designs||typeof s.designs!=='object'||Array.isArray(s.designs)||Object.entries(s.designs).some(([id,d])=>!/^([0-9]|[1-9][0-9]+)$/.test(id)||s.tiles[id]!=='coaster'||!validTrack(d))))throw Error('Invalid coaster design.');
   for(const k of ['cash','tick','seed','nextId','earned','spent','dailyIncome','dailyExpense','visits']) if(!Number.isSafeInteger(s[k])||Math.abs(s[k])>1e12||(k!=='cash'&&s[k]<0)) throw Error('Invalid park values.');
