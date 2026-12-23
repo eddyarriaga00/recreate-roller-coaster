@@ -51,3 +51,12 @@ export function pier(r,x,y,t){
  for(const [xx,yy] of [[-6,3],[1,0],[17,15],[24,11]]){line(c,xx,yy+2,xx,yy-4,'#7c644e',2.3);ink(c,xx,yy-4,1.2,.7,'#edd1a0');}
  c.translate(30+Math.sin(t*.65),15+Math.sin(t*1.2)*.6);ink(c,1,1,6,2.6,'#315e6344');ink(c,0,0,6,2.1,'#bd593b');line(c,0,-1,0,-10,'#735d4c',.8);c.fillStyle='#fff0c7';c.beginPath();c.moveTo(-.5,-10);c.lineTo(-.5,-2);c.lineTo(-5,-3);c.fill();c.restore();
 }
+
+export function bank(r,x,y,dx,dy){
+ const ax=x+.5*(dx-dy),ay=y+.5*(dy+dx),bx=x+.5*(dx+dy),by=y+.5*(dy-dx);
+ const a=r.project(ax,ay),b=r.project(bx,by),s=r.scale();
+ r.line(a,b,'#a1b581',3*s);r.line({x:a.x,y:a.y+s},{x:b.x,y:b.y+s},'#d5ddaf',1.2*s);
+ if((x+y)%3)return;
+ const mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
+ for(let i=-2;i<=2;i++)r.line({x:mx+i*s,y:my},{x:mx+1.8*i*s,y:my-(4+(i+2)%3)*s},'#718a52',s);
+}
