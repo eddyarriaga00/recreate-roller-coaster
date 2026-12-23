@@ -1,3 +1,4 @@
+import { grove, meadow, timber, pier, promenade } from './scenery.js';
 import { SIZE, tile } from './sim.js';
 export class ParkRenderer {
   constructor(canvas) {
@@ -53,10 +54,12 @@ export class ParkRenderer {
     this.polygon(border.map(([x,y])=>{const p=this.project(x+.25,y+.25);return{x:p.x,y:p.y+30*this.scale()};}),'#6b9a8150');
     this.polygon([this.project(-.5,SIZE-.5),this.project(SIZE-.5,SIZE-.5),this.project(SIZE-.5,SIZE-.5,-13),this.project(-.5,SIZE-.5,-13)],'#819a69');
     this.polygon([this.project(SIZE-.5,-.5),this.project(SIZE-.5,SIZE-.5),this.project(SIZE-.5,SIZE-.5,-13),this.project(SIZE-.5,-.5,-13)],'#698f69');
-    for(let sum=0;sum<SIZE*2-1;sum++)for(let x=0;x<SIZE;x++) {const y=sum-x;if(y<0||y>=SIZE)continue;const type=tile(s,x,y);let color=(x+y)%2?'#a6bc83':'#a9bf86';if(type==='path')color='#e2d1a8';if(type==='water')color='#77b4b6';this.diamond(x,y,color,0,this.grid?'#547b4d50':null);if(type==='water'){const p=this.project(x,y);this.line({x:p.x-8*this.scale(),y:p.y},{x:p.x+6*this.scale(),y:p.y},'#b0d6cb90',1);}}
-    const objects=[];s.tiles.forEach((type,i)=>{if(['tree','wheel','carousel'].includes(type))objects.push({type,x:i%SIZE,y:Math.floor(i/SIZE)});});
+    for(let sum=0;sum<SIZE*2-1;sum++)for(let x=0;x<SIZE;x++) {const y=sum-x;if(y<0||y>=SIZE)continue;const type=tile(s,x,y);meadow(this,x,y,type==='path'||type==='water'?type:'grass');if(this.grid)this.diamond(x,y,'transparent',0,'#547b4d50');}
+
+    const objects=[];s.tiles.forEach((type,i)=>{if(['tree','wheel','carousel','coaster'].includes(type))objects.push({type,x:i%SIZE,y:Math.floor(i/SIZE)});});
+    s.tiles.forEach((type,i)=>{const x=i%SIZE,y=Math.floor(i/SIZE);if(type==='path'&&(x+3*y)%5===0)objects.push({type:'lamp',x,y});});if(tile(s,17,17)==='water')objects.push({type:'pier',x:15,y:16});
     s.guests.forEach(g=>{if(!g.wait)objects.push({...g,type:'guest'});});objects.push({type:'gate',x:0,y:12});objects.sort((a,b)=>(a.x+a.y)-(b.x+b.y));
-    for(const o of objects){if(o.type==='tree')this.tree(o.x,o.y,(o.x*3+o.y)%3);if(o.type==='carousel')this.carousel(o.x,o.y,time);if(o.type==='wheel')this.wheel(o.x,o.y,time);if(o.type==='guest'){const p=this.project(o.x,o.y),z=this.scale();this.ellipse(p.x+2*z,p.y+1*z,4*z,2*z,'#365f4530');this.line(p,{x:p.x,y:p.y-9*z},['#c76950','#527c9c','#e5b957','#936b8d','#e8e4cd'][o.color],4*z);this.ellipse(p.x,p.y-12*z,2.6*z,2.6*z,'#eac6a0');}
+    for(const o of objects){if(o.type==='pier')pier(this,o.x,o.y,time);if(o.type==='lamp')promenade(this,o.x,o.y);if(o.type==='tree')grove(this,o.x,o.y);if(o.type==='coaster')timber(this,o.x,o.y,time);if(o.type==='carousel')this.carousel(o.x,o.y,time);if(o.type==='wheel')this.wheel(o.x,o.y,time);if(o.type==='guest'){const p=this.project(o.x,o.y),z=this.scale();this.ellipse(p.x+2*z,p.y+1*z,4*z,2*z,'#365f4530');this.line(p,{x:p.x,y:p.y-9*z},['#c76950','#527c9c','#e5b957','#936b8d','#e8e4cd'][o.color],4*z);this.ellipse(p.x,p.y-12*z,2.6*z,2.6*z,'#eac6a0');}
       if(o.type==='gate'){this.box(0,11.5,.13,.13,34,'#e4d1a0','#b69d75','#9d895e');this.box(0,12.5,.13,.13,34,'#e4d1a0','#b69d75','#9d895e');this.box(0,12,.16,1.3,9,'#537d64','#345d4d','#294f45',30);const p=this.project(0,12,35);c.fillStyle='#f7e9c1';c.font=`bold ${Math.max(5,7*this.scale())}px sans-serif`;c.textAlign='center';c.fillText('CLOVERFIELD',p.x,p.y);c.textAlign='left';}}
     if(this.hover&&!this.home){const {x,y,valid}=this.hover;if(x>=0&&y>=0&&x<SIZE&&y<SIZE){c.globalAlpha=.5;this.diamond(x,y,valid?'#fff3c0':'#db705b',2);c.globalAlpha=1;const pts=[[x-.5,y-.5],[x+.5,y-.5],[x+.5,y+.5],[x-.5,y+.5],[x-.5,y-.5]].map(([a,b])=>this.project(a,b,3));for(let i=1;i<pts.length;i++)this.line(pts[i-1],pts[i],valid?'#fff7d5':'#b74935',2);}}
   }

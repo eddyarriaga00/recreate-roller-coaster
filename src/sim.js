@@ -1,9 +1,11 @@
 export const SIZE = 24;
+export const fares={carousel:5,wheel:9,coaster:12};
 export const TOOLS = {
   path: { name: 'Footpath', cost: 12, icon: '╱', hint: 'Connect your park. Guests follow paths.' },
   carousel: { name: 'Carousel', cost: 650, icon: '✦', hint: 'A little wonder. $5 per visit. Place next to a path.' },
   wheel: { name: 'Sky wheel', cost: 1400, icon: '◎', hint: 'Views worth the wait. $9 per visit. Place next to a path.' },
   tree: { name: 'Trees', cost: 25, icon: '♠', hint: 'Make room for a little green.' },
+  coaster: {name:'Timber Run', cost:2100, icon:'∿', hint:'A racing timber coaster. $12 per rider. Build beside a path.'},
   demolish: { name: 'Remove', cost: 0, icon: '×', hint: 'Clear a tile. No demolition refunds.' },
 };
 export const key = (x,y) => `${x},${y}`;
@@ -14,7 +16,7 @@ export function createPark(name='Cloverfield Park') {
   for(let x=0;x<=17;x++) s.tiles[12*SIZE+x]='path';
   for(let y=6;y<=18;y++) s.tiles[y*SIZE+10]='path';
   for(let y=6;y<=12;y++) s.tiles[y*SIZE+17]='path';
-  s.tiles[9*SIZE+11]='carousel'; s.tiles[7*SIZE+18]='wheel';
+  s.tiles[13*SIZE+6]='coaster'; s.tiles[9*SIZE+11]='carousel'; s.tiles[7*SIZE+18]='wheel';
   for(let y=15;y<20;y++) for(let x=15;x<20;x++) if((x-17)**2+(y-17)**2<8) s.tiles[y*SIZE+x]='water';
   for(let y=0;y<SIZE;y++) for(let x=0;x<SIZE;x++) if(s.tiles[y*SIZE+x]==='grass' && ((x*31+y*17)%19===0 || (x<3&&y%3===0))) s.tiles[y*SIZE+x]='tree';
   return s;
@@ -62,7 +64,7 @@ export function restoreStroke(s,stroke,redo=false) {
 function random(s) {s.seed=(Math.imul(s.seed,1664525)+1013904223)>>>0;return s.seed/4294967296;}
 export function rides(s) {
   const result=[];
-  s.tiles.forEach((type,i)=> {if(type==='wheel'||type==='carousel') {const x=i%SIZE,y=Math.floor(i/SIZE);const entry=neighbors(x,y).find(p=>route(s,[0,12],p));result.push({x,y,type,entry,connected:!!entry});}});
+  s.tiles.forEach((type,i)=> {if(Object.hasOwn(fares,type)) {const x=i%SIZE,y=Math.floor(i/SIZE);const entry=neighbors(x,y).find(p=>route(s,[0,12],p));result.push({x,y,type,entry,connected:!!entry});}});
   return result;
 }
 function income(s,amount) {s.cash+=amount;s.earned+=amount;s.dailyIncome+=amount;}
@@ -87,7 +89,7 @@ export function step(s) {
       if(g.progress>=1) {g.index++;g.x=next[0];g.y=next[1];g.progress=0;}
     } else if(!g.leaving) {
       const type=tile(s,...g.target);
-      if(type==='wheel'||type==='carousel') {income(s,type==='wheel'?9:5);s.visits++;g.wait=150;}
+      if(Object.hasOwn(fares,type)) {income(s,fares[type]);s.visits++;g.wait=150;}
       else {g.leaving=true;g.path=route(s,[Math.round(g.x),Math.round(g.y)],[0,12]);g.index=0;}
     }
   }
@@ -101,7 +103,7 @@ export function step(s) {
 export function serialize(s) {return JSON.stringify(s);}
 export function deserialize(raw) {
   const s=JSON.parse(raw);
-  if(s?.save_version!==1||typeof s.name!=='string'||s.name.length>40||!Array.isArray(s.tiles)||s.tiles.length!==SIZE*SIZE||s.tiles.some(t=>!['grass','path','tree','water','wheel','carousel'].includes(t))||s.tiles[12*SIZE]!=='path'||typeof s.open!=='boolean') throw Error('This is not a supported park save.');
+  if(s?.save_version!==1||typeof s.name!=='string'||s.name.length>40||!Array.isArray(s.tiles)||s.tiles.length!==SIZE*SIZE||s.tiles.some(t=>!['grass','path','tree','water','wheel','carousel','coaster'].includes(t))||s.tiles[12*SIZE]!=='path'||typeof s.open!=='boolean') throw Error('This is not a supported park save.');
   for(const k of ['cash','tick','seed','nextId','earned','spent','dailyIncome','dailyExpense','visits']) if(!Number.isSafeInteger(s[k])||Math.abs(s[k])>1e12||(k!=='cash'&&s[k]<0)) throw Error('Invalid park values.');
   if(!s.report||!Number.isSafeInteger(s.report.income)||!Number.isSafeInteger(s.report.expense)||!Array.isArray(s.guests)||s.guests.length>160) throw Error('Invalid park data.');
   for(const g of s.guests) {
